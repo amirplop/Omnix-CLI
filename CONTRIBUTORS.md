@@ -9,6 +9,7 @@ the pull requests they authored that merged into `main`.
 | --- | ---: |
 | Thanks again, [@aaditya1305](https://github.com/aaditya1305)! | 2 |
 | Thanks, [@hub-mayank](https://github.com/hub-mayank), for your first contribution! | 1 |
+| Thanks, [@ishkej](https://github.com/ishkej), for your first contribution! | 1 |
 | Thanks, [@kr-subh](https://github.com/kr-subh), for your first contribution! | 1 |
 | Thanks, [@qorud02](https://github.com/qorud02), for your first contribution! | 1 |
 | Thanks, [@raushan23raj](https://github.com/raushan23raj), for your first contribution! | 1 |
