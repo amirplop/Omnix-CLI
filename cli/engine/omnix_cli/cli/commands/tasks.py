@@ -76,10 +76,10 @@ def _list_tasks(
 ) -> None:
     try:
         plan = state.load_tasks()
+        local_tasks = local.read()["tasks"]
     except OmnixError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(1) from exc
-    local_tasks = local.read()["tasks"]
     remote: list[dict[str, Any]] = []
     client: OmnixApi | None = None
     try:

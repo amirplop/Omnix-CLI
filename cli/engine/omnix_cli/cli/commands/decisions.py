@@ -72,6 +72,7 @@ def decisions_command(
 def _list_decisions(state: StateManager, local: LocalRecords, workspace: Path) -> None:
     try:
         memory = MemoryManager(state).load_memory()
+        local_decisions = local.read()["decisions"]
     except OmnixError as exc:
         _fail(exc)
     decisions = [
@@ -87,7 +88,7 @@ def _list_decisions(state: StateManager, local: LocalRecords, workspace: Path) -
         {"title": item.title, "description": item.rationale, "id": "", "source": "project memory"}
         for item in memory.architectural_decisions
     )
-    decisions.extend({**item, "source": "local"} for item in local.read()["decisions"])
+    decisions.extend({**item, "source": "local"} for item in local_decisions)
     typer.echo("Project Decisions")
     for item in decisions:
         identity = f" [local {item['id']}]" if item["source"] == "local" else ""

@@ -29,7 +29,16 @@ class LocalRecords:
             not isinstance(value.get(key, []), list) for key in ("decisions", "tasks", "tags")
         ):
             raise ProjectStateValidationError(f"Local CLI records are invalid at {self.path}.")
-        return {key: value.get(key, []) for key in ("decisions", "tasks", "tags")}
+        records = {key: value.get(key, []) for key in ("decisions", "tasks", "tags")}
+        for kind, items in records.items():
+            for index, item in enumerate(items):
+                if not isinstance(item, dict) or not all(
+                    isinstance(item.get(field), str) for field in ("id", "title")
+                ):
+                    raise ProjectStateValidationError(
+                        f"Invalid local CLI record {kind}[{index}] at {self.path}."
+                    )
+        return records
 
     def add(self, kind: str, title: str, description: str = "") -> dict[str, Any]:
         if kind not in {"decisions", "tasks", "tags"}:

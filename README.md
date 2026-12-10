@@ -163,6 +163,8 @@ Run `omnix COMMAND --help` for flags and examples. The
 [terminal reference](cli/engine/docs/TUI.md) covers shortcuts and the
 [Omnix integration contract](cli/engine/docs/omnix-integration-v1.md) covers linked
 workspaces, GitHub issues, and publishing tasks and decisions.
+If `omnix tasks` or `omnix decisions` reports malformed local records, the
+error names `.project/cli_records.json` and leaves it unchanged for recovery.
 
 ## Repository and support
 
