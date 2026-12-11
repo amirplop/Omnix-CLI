@@ -23,6 +23,8 @@ from omnix_cli.agents.repair.models import RepairAgentResult
 from omnix_cli.core.exceptions import (
     OmnixError,
     ProjectAlreadyInitializedError,
+    ProjectNotInitializedError,
+    ProjectStateValidationError,
 )
 from omnix_cli.core.settings import Settings
 from omnix_cli.core.state_manager import StateManager
@@ -54,6 +56,10 @@ from omnix_cli.schemas.integration import IntegrationReport
 from omnix_cli.schemas.qa import QASummary
 
 OptionalModelT = TypeVar("OptionalModelT")
+
+
+class BuildHistoryUpdateError(ProjectStateValidationError):
+    """History could not be loaded safely; do not retry persistence implicitly."""
 
 
 class BuildPhaseRunner(Protocol):
@@ -230,6 +236,8 @@ class AutonomousOrchestrator:
             self._emit(f"Build {report.run_id} finished with {report.outcome}")
             return report
 
+        except BuildHistoryUpdateError:
+            raise
         except Exception as exc:
             self._record_failure_if_missing(report, BuildPhase.FINALIZE, exc)
             self._record_decision(
@@ -734,8 +742,15 @@ class AutonomousOrchestrator:
     def _upsert_history(self, report: BuildReport) -> None:
         try:
             history = self.state_manager.load_build_history()
-        except OmnixError:
+        except ProjectNotInitializedError:
             history = BuildHistory()
+        except ProjectStateValidationError as exc:
+            msg = (
+                f"{exc}\nBuild history was not replaced. Restore the index from a "
+                "backup or correct its contents/permissions before retrying. "
+                f"Archived reports remain in {self.state_manager.build_runs_dir}."
+            )
+            raise BuildHistoryUpdateError(msg) from exc
 
         entry = BuildHistoryEntry(
             run_id=report.run_id,

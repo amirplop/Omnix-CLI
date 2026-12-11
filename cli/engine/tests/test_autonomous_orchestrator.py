@@ -359,6 +359,73 @@ def test_full_build_lifecycle_repairs_and_finalizes(tmp_path: Path) -> None:
     assert (sm.build_runs_dir / report.run_id / "final_project_package.json").exists()
 
 
+def test_build_history_is_created_then_appended(tmp_path: Path) -> None:
+    sm = _initialized_state(tmp_path)
+    assert not sm.build_history_path.exists()
+    for index in range(1, 3):
+        report = asyncio.run(
+            AutonomousOrchestrator(
+                sm, phase_runner=FakePhaseRunner(sm, qa_scores=[95])
+            ).build(f"Build {index}")
+        )
+        assert report.outcome == BuildOutcome.SUCCESS
+        assert [entry.run_id for entry in sm.load_build_history().runs] == [
+            f"build_{number:04d}" for number in range(1, index + 1)
+        ]
+
+
+@pytest.mark.parametrize("failure", ["read", "late-read", "json", "schema"])
+def test_build_preserves_unreadable_or_invalid_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    from omnix_cli.cli.commands import build as build_module
+
+    sm = _initialized_state(tmp_path)
+    asyncio.run(
+        AutonomousOrchestrator(sm, phase_runner=FakePhaseRunner(sm, qa_scores=[95])).build(
+            "First build"
+        )
+    )
+    archived = {
+        path: path.read_bytes() for path in sm.build_runs_dir.rglob("*.json")
+    }
+    if failure == "json":
+        sm.build_history_path.write_text("{broken json", encoding="utf-8")
+    elif failure == "schema":
+        sm.build_history_path.write_text('{"runs": "invalid"}', encoding="utf-8")
+    original = [sm.build_history_path.read_bytes()]
+    if failure in {"read", "late-read"}:
+        original_read = Path.read_text
+        history_reads = 0
+
+        def fail_history_update(path: Path, *args: object, **kwargs: object) -> str:
+            nonlocal history_reads
+            if path == sm.build_history_path:
+                history_reads += 1
+                # The first read selects the next run ID; the next updates history.
+                if history_reads == (5 if failure == "late-read" else 2):
+                    original[0] = path.read_bytes()
+                    raise PermissionError("Injected history read failure")
+            return original_read(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "read_text", fail_history_update)
+
+    monkeypatch.setattr(
+        build_module,
+        "AutonomousOrchestrator",
+        lambda state_manager, **_: AutonomousOrchestrator(
+            state_manager, phase_runner=FakePhaseRunner(state_manager, qa_scores=[95])
+        ),
+    )
+    result = CliRunner().invoke(app, ["build", "Second build", "-w", str(tmp_path)])
+    assert result.exit_code == 1, result.output
+    assert str(sm.build_history_path) in result.output
+    assert "Build history was not replaced" in result.output
+    assert "before retrying" in result.output
+    assert sm.build_history_path.read_bytes() == original[0]
+    assert all(path.read_bytes() == contents for path, contents in archived.items())
+
+
 def test_quality_threshold_stops_without_repair(tmp_path: Path) -> None:
     sm = _initialized_state(tmp_path)
     runner = FakePhaseRunner(sm, qa_scores=[90])
