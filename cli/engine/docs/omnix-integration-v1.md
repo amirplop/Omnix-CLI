@@ -56,6 +56,14 @@ Related paired workstreams: [Omnix-CLI #47](https://github.com/Bibek200619/Omnix
 
 Use `omnix tasks` and `omnix decisions` to see local and linked workspace records. For example, `omnix tasks add "Review issue"` creates a local task. Use the returned local ID with `omnix tasks publish LOCAL_ID` to create the workspace task and display its Omnix ID. Decisions use the same add and publish commands.
 
+`omnix tasks --json` includes `web_tasks_status` alongside the task arrays.
+
+- `fetched` means the linked workspace responded successfully, even when `web_tasks` is empty.
+- `failed` means the link status or web tasks could not be retrieved.
+- `skipped` means the CLI is signed out or the workspace is unlinked.
+
+The command still returns local tasks in all three cases.
+
 ## GitHub issues in a linked workspace
 
 After `omnix login` and `omnix link`, a workspace manager can connect GitHub from the workspace's GitHub issues page in Omnix Web. Use `omnix issues sync OWNER/REPOSITORY` to refresh its issues and `omnix issues list --repository OWNER/REPOSITORY` to see the synced records. Copy the displayed Issue ID into `omnix issues link ISSUE_ID --type task --target-id TASK_ID`. Decisions and initiatives are also supported. Sync and link require the device's `workspace:write` scope. For an older device credential, sign out and sign in again, then link the project.
